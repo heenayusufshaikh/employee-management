@@ -13,21 +13,25 @@ input{width:100%; padding:12px; margin:6px 0; border:1px solid #ddd; border-radi
 button{width:100%; padding:13px; background:linear-gradient(90deg,var(--main),var(--main2)); color:white; border:none; border-radius:8px; font-size:16px; margin-top:8px}
 .emp{background:#f9f9f9; padding:12px; border-radius:10px; margin-top:10px; display:flex; gap:12px; align-items:center}
 .emp img{width:60px; height:60px; border-radius:50%; object-fit:cover; background:#ddd}
-.theme{display:flex; gap:8px}
-.theme button{padding:8px; font-size:13px}
+.theme{display:flex; gap:8px} .theme button{padding:8px; font-size:13px}
 .small{width:auto; padding:6px 10px; margin:0; font-size:13px}
-.del{background:#ff4757} .editBtn{background:#ffa502} .waBtn{background:#25D366}
-.tab{display:flex; gap:8px} .tab button{font-size:15px}
-.tab button.active{outline:3px solid #0003}
+.del{background:#ff4757} .editBtn{background:#ffa502} .waBtn{background:#25D366} .slipBtn{background:#6c5ce7}
+.tab{display:flex; gap:8px} .tab button{font-size:15px} .tab button.active{outline:3px solid #0003}
 .attRow{display:flex; align-items:center; gap:10px; background:#f9f9f9; padding:10px; border-radius:10px; margin-top:10px}
 .attRow img{width:45px; height:45px; border-radius:50%; object-fit:cover}
 .pBtn{background:#00b894} .aBtn{background:#ff4757} .off{background:#ccc !important}
+/* Slip */
+#slipModal{display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:#0008; padding:15px; overflow:auto; z-index:99}
+.slipPaper{background:white; max-width:420px; margin:20px auto; padding:25px; border-radius:12px; color:#222}
+.slipPaper h2{text-align:center; margin:0; color:var(--main)} .slipPaper h3{text-align:center; margin:5px 0 15px}
+.slipRow{display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px dashed #ddd}
+.slipRow b{text-align:right}
 </style>
 </head>
 <body>
 <div class="card">
 <h1>🏢 Heena Company</h1>
-<p>Employee + Attendance System</p>
+<p>Employee + Attendance + Salary Slip</p>
 <div style="display:flex; gap:10px; text-align:center"><div style="flex:1; background:#eef; padding:10px; border-radius:10px">Total<br><b id="total">0</b></div><div style="flex:1; background:#efe; padding:10px; border-radius:10px">Total Salary<br><b id="tsal">₹0</b></div><div style="flex:1; background:#ffe; padding:10px; border-radius:10px">Aaj Present<br><b id="todayP">0</b></div></div>
 <div class="theme">
 <button onclick="setTheme('#ff6b9d','#ff8fab')">💗 Gulabi</button>
@@ -38,7 +42,6 @@ button{width:100%; padding:13px; background:linear-gradient(90deg,var(--main),va
 <button id="tabEmp" class="active" onclick="showTab('emp')">👥 Employees</button>
 <button id="tabAtt" onclick="showTab('att')">📅 Attendance</button>
 </div>
-
 <div id="empPage">
 <input id="search" placeholder="🔍 Naam se dhoondo..." oninput="show()">
 <input id="ename" placeholder="Employee Name">
@@ -49,7 +52,6 @@ button{width:100%; padding:13px; background:linear-gradient(90deg,var(--main),va
 <button id="mainBtn" onclick="add()">+ Add Employee</button>
 <div id="list"></div>
 </div>
-
 <div id="attPage" style="display:none">
 <p style="margin-top:12px">Aaj ki date: <b id="todayDate"></b></p>
 <input type="date" id="attDate" onchange="showAtt()">
@@ -57,28 +59,36 @@ button{width:100%; padding:13px; background:linear-gradient(90deg,var(--main),va
 <button onclick="shareAttWA()" style="background:#25D366">💬 Attendance WhatsApp pe bhejo</button>
 </div>
 </div>
+
+<div id="slipModal"><div class="slipPaper" id="slipContent"></div>
+<button onclick="window.print()" style="background:#00b894">🖨️ Print / PDF Save Karo</button>
+<button onclick="shareSlipWA()" style="background:#25D366">💬 Slip WhatsApp pe bhejo</button>
+<button onclick="document.getElementById('slipModal').style.display='none'" style="background:#888">❌ Band Karo</button>
+</div>
+
 <script>
 let emps = JSON.parse(localStorage.getItem('heena_emps')||'[]');
 let att = JSON.parse(localStorage.getItem('heena_att')||'{}');
-let tempPhoto=''; let editIndex=-1; let curTab='emp';
+let tempPhoto=''; let editIndex=-1; let curSlip=-1;
 document.getElementById('photo').addEventListener('change',e=>{ let r=new FileReader(); r.onload=()=>tempPhoto=r.result; r.readAsDataURL(e.target.files[0]); });
 function setTheme(a,b){ document.documentElement.style.setProperty('--main',a); document.documentElement.style.setProperty('--main2',b); localStorage.setItem('heena_theme',a+','+b); }
 let th=localStorage.getItem('heena_theme'); if(th){ let p=th.split(','); setTheme(p[0],p[1]); }
 function todayStr(){ return new Date().toISOString().slice(0,10); }
-document.getElementById('attDate').value=todayStr();
-document.getElementById('todayDate').innerText=todayStr();
-function showTab(t){ curTab=t; document.getElementById('empPage').style.display=t=='emp'?'block':'none'; document.getElementById('attPage').style.display=t=='att'?'block':'none'; document.getElementById('tabEmp').classList.toggle('active',t=='emp'); document.getElementById('tabAtt').classList.toggle('active',t=='att'); if(t=='att') showAtt(); }
+document.getElementById('attDate').value=todayStr(); document.getElementById('todayDate').innerText=todayStr();
+function showTab(t){ document.getElementById('empPage').style.display=t=='emp'?'block':'none'; document.getElementById('attPage').style.display=t=='att'?'block':'none'; document.getElementById('tabEmp').classList.toggle('active',t=='emp'); document.getElementById('tabAtt').classList.toggle('active',t=='att'); if(t=='att') showAtt(); }
 function save(){ localStorage.setItem('heena_emps',JSON.stringify(emps)); show(); }
 function saveAtt(){ localStorage.setItem('heena_att',JSON.stringify(att)); showAtt(); updateCounts(); }
 function add(){ let n=document.getElementById('ename').value; let p=document.getElementById('epost').value; let s=document.getElementById('esalary').value; if(!n||!p||!s){ alert('Sab bharo!'); return; } if(editIndex>=0){ emps[editIndex].n=n; emps[editIndex].p=p; emps[editIndex].s=s; if(tempPhoto) emps[editIndex].img=tempPhoto; editIndex=-1; document.getElementById('mainBtn').innerText='+ Add Employee'; } else { emps.push({n:n,p:p,s:s,img:tempPhoto}); } tempPhoto=''; document.getElementById('ename').value=''; document.getElementById('epost').value=''; document.getElementById('esalary').value=''; save(); }
 function del(i){ if(confirm('Pakka delete karna hai?')){ emps.splice(i,1); save(); showAtt(); } }
 function editEmp(i){ editIndex=i; document.getElementById('ename').value=emps[i].n; document.getElementById('epost').value=emps[i].p; document.getElementById('esalary').value=emps[i].s; document.getElementById('mainBtn').innerText='✅ Update Employee'; window.scrollTo(0,0); }
 function shareWA(i){ let e=emps[i]; let msg="🏢 Heena Company\n\n👤 Name: "+e.n+"\n💼 Post: "+e.p+"\n💰 Salary: ₹"+e.s; window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank"); }
-function show(){ let q=(document.getElementById('search').value||'').toLowerCase(); let f=emps.filter(e=>e.n.toLowerCase().includes(q)); updateCounts(); document.getElementById('list').innerHTML=f.map((e,i)=>{ let real=emps.indexOf(e); return `<div class="emp"><img src="${e.img||'https://via.placeholder.com/60'}"><div style="flex:1"><b>${e.n}</b><br>${e.p} - ₹${e.s}<br><div style="display:flex; gap:5px; margin-top:6px"><button class="small editBtn" onclick="editEmp(${real})">✏️ Edit</button><button class="small waBtn" onclick="shareWA(${real})">💬 WhatsApp</button><button class="small del" onclick="del(${real})">X</button></div></div></div>` }).join('') || '<p style="margin-top:15px">Koi employee nahi mila</p>'; }
+function show(){ let q=(document.getElementById('search').value||'').toLowerCase(); let f=emps.filter(e=>e.n.toLowerCase().includes(q)); updateCounts(); document.getElementById('list').innerHTML=f.map((e)=>{ let real=emps.indexOf(e); return `<div class="emp"><img src="${e.img||'https://via.placeholder.com/60'}"><div style="flex:1"><b>${e.n}</b><br>${e.p} - ₹${e.s}<br><div style="display:flex; gap:5px; margin-top:6px; flex-wrap:wrap"><button class="small editBtn" onclick="editEmp(${real})">✏️ Edit</button><button class="small waBtn" onclick="shareWA(${real})">💬 WhatsApp</button><button class="small slipBtn" onclick="showSlip(${real})">🧾 Slip</button><button class="small del" onclick="del(${real})">X</button></div></div></div>` }).join('') || '<p style="margin-top:15px">Koi employee nahi mila</p>'; }
 function updateCounts(){ document.getElementById('total').innerText=emps.length; document.getElementById('tsal').innerText='₹'+emps.reduce((a,e)=>a+Number(e.s),0); let t=todayStr(); let d=att[t]||{}; document.getElementById('todayP').innerText=Object.values(d).filter(v=>v=='P').length; }
 function showAtt(){ let d=document.getElementById('attDate').value||todayStr(); if(!att[d]) att[d]={}; document.getElementById('attList').innerHTML=emps.map((e,i)=>{ let st=att[d][i]||''; return `<div class="attRow"><img src="${e.img||'https://via.placeholder.com/60'}"><b style="flex:1">${e.n}<br><small>${e.p}</small></b><button class="small pBtn ${st!='P'?'off':''}" onclick="mark(${i},'P')">✅ Present</button><button class="small aBtn ${st!='A'?'off':''}" onclick="mark(${i},'A')">❌ Absent</button></div>` }).join('') || '<p>Koi employee nahi hai</p>'; }
 function mark(i,st){ let d=document.getElementById('attDate').value||todayStr(); if(!att[d]) att[d]={}; att[d][i]=st; saveAtt(); }
 function shareAttWA(){ let d=document.getElementById('attDate').value||todayStr(); let lines=emps.map((e,i)=>{ let st=att[d]&&att[d][i]; return (st=='P'?'✅ ':st=='A'?'❌ ':'⚪ ')+e.n+' - '+(st=='P'?'Present':st=='A'?'Absent':'Not Marked'); }); let msg="🏢 Heena Company - Attendance\n📅 Date: "+d+"\n\n"+lines.join("\n"); window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank"); }
+function showSlip(i){ curSlip=i; let e=emps[i]; let now=new Date(); let month=now.toLocaleString('en-IN',{month:'long',year:'numeric'}); let sal=Number(e.s); let basic=Math.round(sal*0.6); let hra=Math.round(sal*0.3); let allow=sal-basic-hra; document.getElementById('slipContent').innerHTML=`<h2>🏢 HEENA COMPANY</h2><h3>Salary Slip - ${month}</h3><center><img src="${e.img||''}" style="width:80px;height:80px;border-radius:50%;object-fit:cover"></center><div class="slipRow"><span>Employee Name</span><b>${e.n}</b></div><div class="slipRow"><span>Post</span><b>${e.p}</b></div><div class="slipRow"><span>Month</span><b>${month}</b></div><div class="slipRow"><span>Date</span><b>${todayStr()}</b></div><hr><div class="slipRow"><span>Basic Salary</span><b>₹${basic}</b></div><div class="slipRow"><span>HRA</span><b>₹${hra}</b></div><div class="slipRow"><span>Allowance</span><b>₹${allow}</b></div><div class="slipRow"><span>Deduction</span><b>₹0</b></div><hr><div class="slipRow" style="font-size:18px"><span><b>Net Salary</b></span><b style="color:green">₹${sal}</b></div><p style="text-align:center; margin-top:20px">Thank You! 🙏<br>Heena Company</p>`; document.getElementById('slipModal').style.display='block'; }
+function shareSlipWA(){ if(curSlip<0) return; let e=emps[curSlip]; let now=new Date(); let month=now.toLocaleString('en-IN',{month:'long',year:'numeric'}); let msg="🏢 HEENA COMPANY - Salary Slip\n📅 Month: "+month+"\n\n👤 Name: "+e.n+"\n💼 Post: "+e.p+"\n💰 Net Salary: ₹"+e.s+"\n\nThank You! 🙏"; window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank"); }
 show(); showAtt();
 </script>
 </body>

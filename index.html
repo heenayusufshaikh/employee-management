@@ -15,7 +15,10 @@ button{width:100%; padding:13px; background:linear-gradient(90deg,var(--main),va
 .emp img{width:60px; height:60px; border-radius:50%; object-fit:cover; background:#ddd}
 .theme{display:flex; gap:8px}
 .theme button{padding:8px; font-size:13px}
-.del{background:#ff4757; width:auto; padding:6px 12px; margin:0}
+.small{width:auto; padding:6px 10px; margin:0; font-size:13px}
+.del{background:#ff4757}
+.editBtn{background:#ffa502}
+.waBtn{background:#25D366}
 </style>
 </head>
 <body>
@@ -34,12 +37,13 @@ button{width:100%; padding:13px; background:linear-gradient(90deg,var(--main),va
 <input id="esalary" type="number" placeholder="Salary">
 <label>Photo chuno:</label>
 <input id="photo" type="file" accept="image/*">
-<button onclick="add()">+ Add Employee</button>
+<button id="mainBtn" onclick="add()">+ Add Employee</button>
 <div id="list"></div>
 </div>
 <script>
 let emps = JSON.parse(localStorage.getItem('heena_emps')||'[]');
 let tempPhoto='';
+let editIndex=-1;
 document.getElementById('photo').addEventListener('change',e=>{
 let r=new FileReader(); r.onload=()=>tempPhoto=r.result; r.readAsDataURL(e.target.files[0]);
 });
@@ -51,16 +55,39 @@ let n=document.getElementById('ename').value;
 let p=document.getElementById('epost').value;
 let s=document.getElementById('esalary').value;
 if(!n||!p||!s){ alert('Sab bharo!'); return; }
-emps.push({n:n,p:p,s:s,img:tempPhoto}); tempPhoto='';
+if(editIndex>=0){
+emps[editIndex].n=n; emps[editIndex].p=p; emps[editIndex].s=s;
+if(tempPhoto) emps[editIndex].img=tempPhoto;
+editIndex=-1; document.getElementById('mainBtn').innerText='+ Add Employee';
+} else {
+emps.push({n:n,p:p,s:s,img:tempPhoto});
+}
+tempPhoto='';
 document.getElementById('ename').value=''; document.getElementById('epost').value=''; document.getElementById('esalary').value=''; save();
 }
-function del(i){ emps.splice(i,1); save(); }
+function del(i){ if(confirm('Pakka delete karna hai?')){ emps.splice(i,1); save(); } }
+function editEmp(i){
+editIndex=i;
+document.getElementById('ename').value=emps[i].n;
+document.getElementById('epost').value=emps[i].p;
+document.getElementById('esalary').value=emps[i].s;
+document.getElementById('mainBtn').innerText='✅ Update Employee';
+window.scrollTo(0,0);
+}
+function shareWA(i){
+let e=emps[i];
+let msg="🏢 Heena Company\n\n👤 Name: "+e.n+"\n💼 Post: "+e.p+"\n💰 Salary: ₹"+e.s;
+window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank");
+}
 function show(){
 let q=(document.getElementById('search').value||'').toLowerCase();
 let f=emps.filter(e=>e.n.toLowerCase().includes(q));
 document.getElementById('total').innerText=emps.length;
 document.getElementById('tsal').innerText='₹'+emps.reduce((a,e)=>a+Number(e.s),0);
-document.getElementById('list').innerHTML=f.map((e,i)=>`<div class="emp"><img src="${e.img||'https://via.placeholder.com/60'}"><div style="flex:1"><b>${e.n}</b><br>${e.p} - ₹${e.s}</div><button class="del" onclick="del(${emps.indexOf(e)})">X</button></div>`).join('') || '<p style="margin-top:15px">Koi employee nahi mila</p>';
+document.getElementById('list').innerHTML=f.map((e,i)=>{
+let real=emps.indexOf(e);
+return `<div class="emp"><img src="${e.img||'https://via.placeholder.com/60'}"><div style="flex:1"><b>${e.n}</b><br>${e.p} - ₹${e.s}<br><div style="display:flex; gap:5px; margin-top:6px"><button class="small editBtn" onclick="editEmp(${real})">✏️ Edit</button><button class="small waBtn" onclick="shareWA(${real})">💬 WhatsApp</button><button class="small del" onclick="del(${real})">X</button></div></div></div>`
+}).join('') || '<p style="margin-top:15px">Koi employee nahi mila</p>';
 }
 show();
 </script>

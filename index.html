@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Company - Employee Management</title>
+<style>
+body{font-family:Arial;background:#eef2ff;padding:20px;text-align:center}
+.box{background:white;max-width:600px;margin:auto;padding:25px;border-radius:20px;box-shadow:0 5px 20px rgba(0,0,0,0.1)}
+h1{color:#4f46e5}
+input{width:90%;padding:12px;margin:8px;border:1px solid #ddd;border-radius:10px;font-size:16px}
+button{background:#4f46e5;color:white;border:none;padding:12px 25px;border-radius:10px;font-size:16px;cursor:pointer}
+.card{background:#f8f9ff;padding:15px;margin:10px 0;border-radius:12px;text-align:left;display:flex;justify-content:space-between;align-items:center}
+.del{background:#ff4757;padding:8px 12px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="box">
+<h1>🏢 Heena Company</h1>
+<p>Employee Management System</p>
+<h2 id="total">Total Employees: 0</h2>
+<input id="name" placeholder="Employee ka Naam - jaise Priya">
+<input id="post" placeholder="Kaam / Post - jaise Designer">
+<input id="salary" type="number" placeholder="Salary - jaise 25000">
+<br><button onclick="addEmp()">+ Employee Add Karo</button>
+<div id="list"></div>
+</div>
+<script>
+let emps = [];
+function addEmp(){
+let n=document.getElementById('name').value;
+let p=document.getElementById('post').value;
+let s=document.getElementById('salary').value;
+if(!n || !p || !s){alert('Sab bhariye!');return;}
+emps.push({n,p,s});
+document.getElementById('name').value='';
+document.getElementById('post').value='';
+document.getElementById('salary').value='';
+show();
+}
+function delEmp(i){emps.splice(i,1);show();}
+function show(){
+document.getElementById('total').innerText='Total Employees: '+emps.length;
+let h='';
+emps.forEach((e,i)=>{
+h+=`<div class="card"><div><b>${e.n}</b><br>${e.p}<br>₹${e.s}</div><button class="del" onclick="delEmp(${i})">Delete</button></div>`;
+});
+document.getElementById('list').innerHTML=h;
+}
+</script>
+</body>
+</html>

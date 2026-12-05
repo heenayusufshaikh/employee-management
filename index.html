@@ -9,7 +9,7 @@ body{font-family:Arial; background:#f2f2f2; margin:0; padding:15px}
 .card{background:white; padding:20px; border-radius:15px; max-width:500px; margin:auto; box-shadow:0 4px 15px #0002}
 h1{text-align:center; color:var(--main); margin:5px}
 p{text-align:center; color:#666}
-input,select{width:100%; padding:12px; margin:6px 0; border:1px solid #ddd; border-radius:8px; box-sizing:border-box}
+input{width:100%; padding:12px; margin:6px 0; border:1px solid #ddd; border-radius:8px; box-sizing:border-box}
 button{width:100%; padding:13px; background:linear-gradient(90deg,var(--main),var(--main2)); color:white; border:none; border-radius:8px; font-size:16px; margin-top:8px}
 .emp{background:#f9f9f9; padding:12px; border-radius:10px; margin-top:10px; display:flex; gap:12px; align-items:center}
 .emp img{width:60px; height:60px; border-radius:50%; object-fit:cover; background:#ddd}
@@ -29,9 +29,9 @@ button{width:100%; padding:13px; background:linear-gradient(90deg,var(--main),va
 <button onclick="setTheme('#667eea','#764ba2')">💜 Neela</button>
 </div>
 <input id="search" placeholder="🔍 Naam se dhoondo..." oninput="show()">
-<input id="name" placeholder="Employee Name">
-<input id="post" placeholder="Post - Designer / Manager">
-<input id="salary" type="number" placeholder="Salary">
+<input id="ename" placeholder="Employee Name">
+<input id="epost" placeholder="Post - Designer / Manager">
+<input id="esalary" type="number" placeholder="Salary">
 <label>Photo chuno:</label>
 <input id="photo" type="file" accept="image/*">
 <button onclick="add()">+ Add Employee</button>
@@ -47,17 +47,20 @@ function setTheme(a,b){ document.documentElement.style.setProperty('--main',a); 
 let th=localStorage.getItem('heena_theme'); if(th){ let p=th.split(','); setTheme(p[0],p[1]); }
 function save(){ localStorage.setItem('heena_emps',JSON.stringify(emps)); show(); }
 function add(){
-let n=name.value, p=post.value, s=salary.value;
+let n=document.getElementById('ename').value;
+let p=document.getElementById('epost').value;
+let s=document.getElementById('esalary').value;
 if(!n||!p||!s){ alert('Sab bharo!'); return; }
-emps.push({n,p,s,img:tempPhoto}); tempPhoto=''; name.value=''; post.value=''; salary.value=''; save();
+emps.push({n:n,p:p,s:s,img:tempPhoto}); tempPhoto='';
+document.getElementById('ename').value=''; document.getElementById('epost').value=''; document.getElementById('esalary').value=''; save();
 }
 function del(i){ emps.splice(i,1); save(); }
 function show(){
-let q=(search.value||'').toLowerCase();
+let q=(document.getElementById('search').value||'').toLowerCase();
 let f=emps.filter(e=>e.n.toLowerCase().includes(q));
-total.innerText=emps.length;
-tsal.innerText='₹'+emps.reduce((a,e)=>a+Number(e.s),0);
-list.innerHTML=f.map((e,i)=>`<div class="emp"><img src="${e.img||'https://via.placeholder.com/60'}"><div style="flex:1"><b>${e.n}</b><br>${e.p} - ₹${e.s}</div><button class="del" onclick="del(${emps.indexOf(e)})">X</button></div>`).join('') || '<p style="margin-top:15px">Koi employee nahi mila</p>';
+document.getElementById('total').innerText=emps.length;
+document.getElementById('tsal').innerText='₹'+emps.reduce((a,e)=>a+Number(e.s),0);
+document.getElementById('list').innerHTML=f.map((e,i)=>`<div class="emp"><img src="${e.img||'https://via.placeholder.com/60'}"><div style="flex:1"><b>${e.n}</b><br>${e.p} - ₹${e.s}</div><button class="del" onclick="del(${emps.indexOf(e)})">X</button></div>`).join('') || '<p style="margin-top:15px">Koi employee nahi mila</p>';
 }
 show();
 </script>

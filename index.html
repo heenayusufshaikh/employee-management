@@ -1,50 +1,65 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>Company - Employee Management</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heena Company</title>
 <style>
-body{font-family:Arial;background:#eef2ff;padding:20px;text-align:center}
-.box{background:white;max-width:600px;margin:auto;padding:25px;border-radius:20px;box-shadow:0 5px 20px rgba(0,0,0,0.1)}
-h1{color:#4f46e5}
-input{width:90%;padding:12px;margin:8px;border:1px solid #ddd;border-radius:10px;font-size:16px}
-button{background:#4f46e5;color:white;border:none;padding:12px 25px;border-radius:10px;font-size:16px;cursor:pointer}
-.card{background:#f8f9ff;padding:15px;margin:10px 0;border-radius:12px;text-align:left;display:flex;justify-content:space-between;align-items:center}
-.del{background:#ff4757;padding:8px 12px;font-size:14px}
+:root{ --main:#667eea; --main2:#764ba2; }
+body{font-family:Arial; background:#f2f2f2; margin:0; padding:15px}
+.card{background:white; padding:20px; border-radius:15px; max-width:500px; margin:auto; box-shadow:0 4px 15px #0002}
+h1{text-align:center; color:var(--main); margin:5px}
+p{text-align:center; color:#666}
+input,select{width:100%; padding:12px; margin:6px 0; border:1px solid #ddd; border-radius:8px; box-sizing:border-box}
+button{width:100%; padding:13px; background:linear-gradient(90deg,var(--main),var(--main2)); color:white; border:none; border-radius:8px; font-size:16px; margin-top:8px}
+.emp{background:#f9f9f9; padding:12px; border-radius:10px; margin-top:10px; display:flex; gap:12px; align-items:center}
+.emp img{width:60px; height:60px; border-radius:50%; object-fit:cover; background:#ddd}
+.theme{display:flex; gap:8px}
+.theme button{padding:8px; font-size:13px}
+.del{background:#ff4757; width:auto; padding:6px 12px; margin:0}
 </style>
 </head>
 <body>
-<div class="box">
+<div class="card">
 <h1>🏢 Heena Company</h1>
 <p>Employee Management System</p>
-<h2 id="total">Total Employees: 0</h2>
-<input id="name" placeholder="Employee ka Naam - jaise Priya">
-<input id="post" placeholder="Kaam / Post - jaise Designer">
-<input id="salary" type="number" placeholder="Salary - jaise 25000">
-<br><button onclick="addEmp()">+ Employee Add Karo</button>
+<div style="display:flex; gap:10px; text-align:center"><div style="flex:1; background:#eef; padding:10px; border-radius:10px">Total<br><b id="total">0</b></div><div style="flex:1; background:#efe; padding:10px; border-radius:10px">Total Salary<br><b id="tsal">₹0</b></div></div>
+<div class="theme">
+<button onclick="setTheme('#ff6b9d','#ff8fab')">💗 Gulabi</button>
+<button onclick="setTheme('#00b894','#00cec9')">💚 Hara</button>
+<button onclick="setTheme('#667eea','#764ba2')">💜 Neela</button>
+</div>
+<input id="search" placeholder="🔍 Naam se dhoondo..." oninput="show()">
+<input id="name" placeholder="Employee Name">
+<input id="post" placeholder="Post - Designer / Manager">
+<input id="salary" type="number" placeholder="Salary">
+<label>Photo chuno:</label>
+<input id="photo" type="file" accept="image/*">
+<button onclick="add()">+ Add Employee</button>
 <div id="list"></div>
 </div>
 <script>
-let emps = [];
-function addEmp(){
-let n=document.getElementById('name').value;
-let p=document.getElementById('post').value;
-let s=document.getElementById('salary').value;
-if(!n || !p || !s){alert('Sab bhariye!');return;}
-emps.push({n,p,s});
-document.getElementById('name').value='';
-document.getElementById('post').value='';
-document.getElementById('salary').value='';
-show();
-}
-function delEmp(i){emps.splice(i,1);show();}
-function show(){
-document.getElementById('total').innerText='Total Employees: '+emps.length;
-let h='';
-emps.forEach((e,i)=>{
-h+=`<div class="card"><div><b>${e.n}</b><br>${e.p}<br>₹${e.s}</div><button class="del" onclick="delEmp(${i})">Delete</button></div>`;
+let emps = JSON.parse(localStorage.getItem('heena_emps')||'[]');
+let tempPhoto='';
+document.getElementById('photo').addEventListener('change',e=>{
+let r=new FileReader(); r.onload=()=>tempPhoto=r.result; r.readAsDataURL(e.target.files[0]);
 });
-document.getElementById('list').innerHTML=h;
+function setTheme(a,b){ document.documentElement.style.setProperty('--main',a); document.documentElement.style.setProperty('--main2',b); localStorage.setItem('heena_theme',a+','+b); }
+let th=localStorage.getItem('heena_theme'); if(th){ let p=th.split(','); setTheme(p[0],p[1]); }
+function save(){ localStorage.setItem('heena_emps',JSON.stringify(emps)); show(); }
+function add(){
+let n=name.value, p=post.value, s=salary.value;
+if(!n||!p||!s){ alert('Sab bharo!'); return; }
+emps.push({n,p,s,img:tempPhoto}); tempPhoto=''; name.value=''; post.value=''; salary.value=''; save();
 }
+function del(i){ emps.splice(i,1); save(); }
+function show(){
+let q=(search.value||'').toLowerCase();
+let f=emps.filter(e=>e.n.toLowerCase().includes(q));
+total.innerText=emps.length;
+tsal.innerText='₹'+emps.reduce((a,e)=>a+Number(e.s),0);
+list.innerHTML=f.map((e,i)=>`<div class="emp"><img src="${e.img||'https://via.placeholder.com/60'}"><div style="flex:1"><b>${e.n}</b><br>${e.p} - ₹${e.s}</div><button class="del" onclick="del(${emps.indexOf(e)})">X</button></div>`).join('') || '<p style="margin-top:15px">Koi employee nahi mila</p>';
+}
+show();
 </script>
 </body>
 </html>
